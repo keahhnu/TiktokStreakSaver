@@ -24,7 +24,7 @@ jobs:
         env:
           DEVELOPMENT_TEAM: "0000000000"
         run: |
-          sed -i '' 's/xcodebuild /xcodebuild CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" /g' src/ios/build.sh
+          sed -i '' 's/xcodebuild archive/xcodebuild archive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""/g' src/ios/build.sh
           chmod +x src/ios/build.sh
           ./src/ios/build.sh
 
