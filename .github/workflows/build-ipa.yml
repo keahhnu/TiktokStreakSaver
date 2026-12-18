@@ -35,7 +35,7 @@ jobs:
       - name: Build MAUI iOS App
         run: |
           cd src/TiktokStreakSaver
-          dotnet build TiktokStreakSaver.csproj -f net9.0-ios -c Release -r ios-arm64 -p:SkipIosNativeBuild=true -p:CodesignKey="" -p:CodesignProvision=""
+          dotnet build TiktokStreakSaver.csproj -f net9.0-ios -c Release -r ios-arm64 -p:SkipIosNativeBuild=true -p:EnableCodeSigning=false -p:CodesignRequireProvisioningProfile=false -p:CodesignKey="" -p:CodesignProvision=""
 
       - name: Package Unsigned IPA
         run: |
