@@ -1,0 +1,42 @@
+name: Build Unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.203'
+
+      - name: Install MAUI iOS & XcodeGen
+        run: |
+          brew install xcodegen
+          dotnet workload install maui-ios
+
+      - name: Build Native StreakEngine.xcframework
+        run: |
+          chmod +x src/ios/build.sh
+          ./src/ios/build.sh
+
+      - name: Build MAUI iOS App
+        run: |
+          cd src/TiktokStreakSaver
+          dotnet build TiktokStreakSaver.csproj -f net9.0-ios -c Release -r ios-arm64 -p:SkipIosNativeBuild=true -p:CodesignKey="" -p:CodesignProvision=""
+
+      - name: Package Unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -r src/TiktokStreakSaver/bin/Release/net9.0-ios/ios-arm64/TiktokStreakSaver.app Payload/
+          zip -r StreakSaver-fixed.ipa Payload
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: StreakSaver-fixed
+          path: StreakSaver-fixed.ipa
