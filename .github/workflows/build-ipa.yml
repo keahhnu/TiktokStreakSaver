@@ -17,9 +17,7 @@ jobs:
 
       - name: Install MAUI & XcodeGen
         run: |
-          curl -L https://github.com -o /tmp/xcodegen.zip
-          unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen
-          sudo cp /tmp/xcodegen/xcodegen/bin/xcodegen /usr/local/bin/xcodegen
+          brew install xcodegen
           rm -rf ~/.dotnet/sdk-manifests/*
           cd /tmp
           dotnet workload install maui --version 9.0.203
