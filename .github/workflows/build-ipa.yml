@@ -10,29 +10,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Switch to CI SDK Pin (Xcode 16.4)
+        run: cp global.ci.json global.json
+
       - name: Setup .NET 9
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '9.0.203'
+          global-json-file: global.json
 
       - name: Install MAUI & XcodeGen
         run: |
           brew install xcodegen
-          dotnet workload install maui
-          python3 -c '
-          import glob
-          for f in glob.glob("/Users/runner/.dotnet/packs/Microsoft.iOS.Sdk*/**/Xamarin.Shared.Sdk.targets", recursive=True):
-              lines = open(f).readlines()
-              for i in range(2335, min(2360, len(lines))):
-                  lines[i] = lines[i].replace("<Error", "<Message")
-              open(f, "w").writelines(lines)
-              print("Patched lines 2335-2360 in:", f)
-          '
-
-      - name: Build MAUI iOS App
-        run: |
-          cd src/TiktokStreakSaver
-          dotnet build TiktokStreakSaver.csproj -f net9.0-ios -c Release -r ios-arm64 -p:SkipIosNativeBuild=true -p:CodesignKey="" -p:CodesignProvision=""
+          dotnet workload restore src/TiktokStreakSaver/TiktokStreakSaver.csproj
 
       - name: Build Native StreakEngine.xcframework
         env:
@@ -43,7 +32,7 @@ jobs:
           chmod +x src/ios/build.sh
           ./src/ios/build.sh
 
-      - name: Rebuild MAUI iOS App With Native Framework
+      - name: Build MAUI iOS App
         run: |
           cd src/TiktokStreakSaver
           dotnet build TiktokStreakSaver.csproj -f net9.0-ios -c Release -r ios-arm64 -p:SkipIosNativeBuild=true -p:CodesignKey="" -p:CodesignProvision=""
