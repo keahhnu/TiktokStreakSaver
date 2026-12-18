@@ -18,9 +18,7 @@ jobs:
       - name: Install MAUI & XcodeGen
         run: |
           brew install xcodegen
-          rm -rf ~/.dotnet/sdk-manifests/*
-          cd /tmp
-          dotnet workload install maui --version 9.0.203
+          dotnet workload install maui
 
       - name: Build Native StreakEngine.xcframework
         env:
@@ -34,7 +32,7 @@ jobs:
       - name: Build MAUI iOS App
         run: |
           cd src/TiktokStreakSaver
-          dotnet build TiktokStreakSaver.csproj -f net9.0-ios -c Release -r ios-arm64 -p:SkipIosNativeBuild=true -p:CodesignKey="" -p:CodesignProvision=""
+          dotnet build TiktokStreakSaver.csproj -f net9.0-ios -c Release -r ios-arm64 -p:SkipIosNativeBuild=true -p:CodesignKey="" -p:CodesignProvision="" -p:_IsXcodeVersionSupported=true -p:SkipXcodeVersionCheck=true
 
       - name: Package Unsigned IPA
         run: |
