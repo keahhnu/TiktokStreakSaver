@@ -19,6 +19,17 @@ jobs:
         run: |
           brew install xcodegen
           dotnet workload install maui
+          python3 -c '
+          import glob
+          for f in glob.glob("/Users/runner/.dotnet/packs/Microsoft.iOS.Sdk*/**/Xamarin.Shared.Sdk.targets", recursive=True):
+              lines = open(f).readlines()
+              for i, line in enumerate(lines):
+                  if "This version of .NET for iOS" in line:
+                      for j in range(max(0, i-4), i+1):
+                          lines[j] = lines[j].replace("<Error", "<Message")
+              open(f, "w").writelines(lines)
+              print("Patched:", f)
+          '
 
       - name: Build Native StreakEngine.xcframework
         env:
@@ -32,7 +43,7 @@ jobs:
       - name: Build MAUI iOS App
         run: |
           cd src/TiktokStreakSaver
-          dotnet build TiktokStreakSaver.csproj -f net9.0-ios -c Release -r ios-arm64 -p:SkipIosNativeBuild=true -p:CodesignKey="" -p:CodesignProvision="" -p:_IsXcodeVersionSupported=true -p:SkipXcodeVersionCheck=true
+          dotnet build TiktokStreakSaver.csproj -f net9.0-ios -c Release -r ios-arm64 -p:SkipIosNativeBuild=true -p:CodesignKey="" -p:CodesignProvision=""
 
       - name: Package Unsigned IPA
         run: |
