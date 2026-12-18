@@ -21,7 +21,7 @@ jobs:
       - name: Install MAUI & XcodeGen
         run: |
           brew install xcodegen
-          dotnet workload restore src/TiktokStreakSaver/TiktokStreakSaver.csproj
+          dotnet workload install maui
 
       - name: Build Native StreakEngine.xcframework
         env:
@@ -31,22 +31,24 @@ jobs:
           sed -i '' 's/xcodebuild -project/xcodebuild CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" -project/g' src/ios/build.sh
           chmod +x src/ios/build.sh
           ./src/ios/build.sh
+          find src/ios/artifacts \( -name "*.framework" -o -name "*.appex" \) -exec codesign --force --sign - {} \;
 
-      - name: Build MAUI iOS App
+      - name: Force NativeReference & Build MAUI iOS App
         run: |
+          sed -i '' "s|AND Exists('\$(IosArtifactsDir)/StreakEngine.xcframework')||g" src/TiktokStreakSaver/TiktokStreakSaver.csproj
           cd src/TiktokStreakSaver
-          dotnet publish TiktokStreakSaver.csproj -f net9.0-ios -c Release -r ios-arm64 -p:SkipIosNativeBuild=true -p:EnableCodeSigning=false -p:CodesignRequireProvisioningProfile=false -p:CodesignKey="" -p:CodesignProvision=""
+          dotnet restore TiktokStreakSaver.csproj -r ios-arm64
+          dotnet build TiktokStreakSaver.csproj -f net9.0-ios -c Release -r ios-arm64 -p:SkipIosNativeBuild=true -p:EnableCodeSigning=false -p:CodesignRequireProvisioningProfile=false -p:CodesignKey="" -p:CodesignProvision=""
 
-      - name: Package & Ad-Hoc Sign IPA
+      - name: Package & Sign IPA
         run: |
           APP_DIR=$(find src/TiktokStreakSaver/bin/Release/net9.0-ios/ios-arm64 -name "TiktokStreakSaver.app" -type d | head -n 1)
           mkdir -p "$APP_DIR/Frameworks" "$APP_DIR/PlugIns"
-          if [ ! -d "$APP_DIR/Frameworks/StreakEngine.framework" ]; then
-            cp -R src/ios/artifacts/StreakEngine.xcframework/ios-arm64/StreakEngine.framework "$APP_DIR/Frameworks/"
-          fi
-          if [ -d "src/ios/artifacts/StreakSaverExtension.appex" ] && [ ! -d "$APP_DIR/PlugIns/StreakSaverExtension.appex" ]; then
-            cp -R src/ios/artifacts/StreakSaverExtension.appex "$APP_DIR/PlugIns/"
-          fi
+          cp -R src/ios/artifacts/StreakEngine.xcframework/ios-arm64/StreakEngine.framework "$APP_DIR/Frameworks/"
+          cp -R src/ios/artifacts/StreakSaverExtension.appex "$APP_DIR/PlugIns/" || true
+          echo "=== Verifying StreakEngine inside .app ==="
+          ls -la "$APP_DIR/Frameworks"
+          otool -L "$APP_DIR/TiktokStreakSaver" | grep -i streak || true
           find "$APP_DIR" \( -name "*.framework" -o -name "*.dylib" -o -name "*.appex" \) -exec codesign --force --sign - {} \;
           codesign --force --sign - "$APP_DIR"
           mkdir -p Payload
