@@ -35,12 +35,22 @@ jobs:
       - name: Build MAUI iOS App
         run: |
           cd src/TiktokStreakSaver
-          dotnet build TiktokStreakSaver.csproj -f net9.0-ios -c Release -r ios-arm64 -p:SkipIosNativeBuild=true -p:EnableCodeSigning=false -p:CodesignRequireProvisioningProfile=false -p:CodesignKey="" -p:CodesignProvision=""
+          dotnet publish TiktokStreakSaver.csproj -f net9.0-ios -c Release -r ios-arm64 -p:SkipIosNativeBuild=true -p:EnableCodeSigning=false -p:CodesignRequireProvisioningProfile=false -p:CodesignKey="" -p:CodesignProvision=""
 
-      - name: Package Unsigned IPA
+      - name: Package & Ad-Hoc Sign IPA
         run: |
+          APP_DIR=$(find src/TiktokStreakSaver/bin/Release/net9.0-ios/ios-arm64 -name "TiktokStreakSaver.app" -type d | head -n 1)
+          mkdir -p "$APP_DIR/Frameworks" "$APP_DIR/PlugIns"
+          if [ ! -d "$APP_DIR/Frameworks/StreakEngine.framework" ]; then
+            cp -R src/ios/artifacts/StreakEngine.xcframework/ios-arm64/StreakEngine.framework "$APP_DIR/Frameworks/"
+          fi
+          if [ -d "src/ios/artifacts/StreakSaverExtension.appex" ] && [ ! -d "$APP_DIR/PlugIns/StreakSaverExtension.appex" ]; then
+            cp -R src/ios/artifacts/StreakSaverExtension.appex "$APP_DIR/PlugIns/"
+          fi
+          find "$APP_DIR" \( -name "*.framework" -o -name "*.dylib" -o -name "*.appex" \) -exec codesign --force --sign - {} \;
+          codesign --force --sign - "$APP_DIR"
           mkdir -p Payload
-          cp -r src/TiktokStreakSaver/bin/Release/net9.0-ios/ios-arm64/TiktokStreakSaver.app Payload/
+          cp -R "$APP_DIR" Payload/
           zip -r StreakSaver-fixed.ipa Payload
 
       - name: Upload IPA Artifact
