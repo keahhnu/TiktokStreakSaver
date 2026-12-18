@@ -15,10 +15,10 @@ jobs:
         with:
           dotnet-version: '9.0.203'
 
-      - name: Install MAUI iOS & XcodeGen
+      - name: Install MAUI & XcodeGen
         run: |
           brew install xcodegen
-          dotnet workload install maui-ios
+          dotnet workload install maui
 
       - name: Build Native StreakEngine.xcframework
         env:
